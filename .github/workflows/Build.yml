@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up Java
@@ -27,6 +27,7 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Create Android project
+        shell: bash
         run: |
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/java/com/fitai/app
@@ -75,26 +76,12 @@ jobs:
           }
           EOF
 
-Continue the same workflow file with these steps:
-
-<CodeBlock language="yaml" editable>
-      - name: Copy HTML app
-        run: |
-          if [ ! -f index.html ]; then
-            echo "ERROR: Put your HTML app in the repository root as index.html"
-            exit 1
-          fi
-          cp index.html app/src/main/assets/index.html
-
-      - name: Create Android manifest
-        run: |
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET"/>
               <application
                   android:label="FITAI"
-                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
-                  android:usesCleartextTraffic="true">
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
                   <activity
                       android:name=".MainActivity"
                       android:exported="true">
@@ -107,8 +94,6 @@ Continue the same workflow file with these steps:
           </manifest>
           EOF
 
-      - name: Create Android activity
-        run: |
           cat > app/src/main/java/com/fitai/app/MainActivity.java <<'EOF'
           package com.fitai.app;
 
@@ -120,32 +105,21 @@ Continue the same workflow file with these steps:
           import android.webkit.ValueCallback;
           import android.content.Intent;
           import android.net.Uri;
-          import android.view.ViewGroup;
-          import android.graphics.Color;
 
           public class MainActivity extends Activity {
-              WebView webView;
-              ValueCallback<Uri[]> fileCallback;
-              static final int FILE_REQUEST = 100;
+              private WebView webView;
+              private ValueCallback<Uri[]> fileCallback;
+              private static final int FILE_REQUEST = 100;
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
 
-                  getWindow().setStatusBarColor(Color.rgb(12, 10, 20));
-                  getWindow().setNavigationBarColor(Color.rgb(12, 10, 20));
-
                   webView = new WebView(this);
-                  webView.setLayoutParams(new ViewGroup.LayoutParams(
-                      ViewGroup.LayoutParams.MATCH_PARENT,
-                      ViewGroup.LayoutParams.MATCH_PARENT
-                  ));
-
                   webView.getSettings().setJavaScriptEnabled(true);
                   webView.getSettings().setDomStorageEnabled(true);
                   webView.getSettings().setAllowFileAccess(true);
                   webView.getSettings().setAllowContentAccess(true);
-
                   webView.setWebViewClient(new WebViewClient());
 
                   webView.setWebChromeClient(new WebChromeClient() {
@@ -198,6 +172,14 @@ Continue the same workflow file with these steps:
           }
           EOF
 
+      - name: Copy HTML app
+        run: |
+          if [ ! -f index.html ]; then
+            echo "ERROR: index.html is missing from repository root"
+            exit 1
+          fi
+          cp index.html app/src/main/assets/index.html
+
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -206,10 +188,9 @@ Continue the same workflow file with these steps:
       - name: Build APK
         run: gradle assembleDebug
 
-      - name: Upload FITAI APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: FITAI-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          
