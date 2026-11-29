@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FITAI</title>
+<style>
+:root {
+  --bg:#090910;
+  --panel:#171624;
+  --purple:#965cff;
+  --text:#f7f5ff;
+  --muted:#a19caf;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+button,input,select {font:inherit}
+button {cursor:pointer}
+.screen {
+  display:none;
+  width:100%;
+  height:100dvh;
+  min-height:100dvh;
+  padding:25px 20px;
+  overflow-y:auto;
+}
+.screen.active {display:block}
+.onboarding {
+  height:100dvh;
+  min-height:100dvh;
+  overflow:hidden;
+  display:none;
+  flex-direction:column;
+  justify-content:center;
+}
+.onboarding.active {display:flex}
+.center {text-align:center;align-items:center}
+.logo {
+  color:var(--purple);
+  font-size:35px;
+  font-weight:900;
+  letter-spacing:4px;
+  text-align:center;
+}
+h1 {font-size:29px;margin:15px 0}
+h2 {font-size:21px}
+p {line-height:1.5}
+.subtitle,.small {color:var(--muted)}
+.small {font-size:13px}
+.card {
+  background:var(--panel);
+  border:1px solid #302b41;
+  border-radius:18px;
+  padding:18px;
+  margin:12px 0;
+  width:100%;
+}
+.big {
+  font-size:52px;
+  color:var(--purple);
+  font-weight:800;
+  margin:25px 0;
+}
+input[type=range] {
+  width:100%;
+  accent-color:var(--purple);
+}
+input[type=date],input[type=number],input[type=text],select {
+  width:100%;
+  padding:14px;
+  background:#211e30;
+  border:1px solid #39334e;
+  color:white;
+  border-radius:12px;
+  margin:8px 0;
+}
+.primary {
+  background:linear-gradient(110deg,#713cff,#a16aff);
+  color:white;
+  border:0;
+  border-radius:13px;
+  padding:16px;
+  width:100%;
+  font-weight:bold;
+  margin-top:15px;
+}
+.secondary {
+  background:#282438;
+  color:white;
+  border:1px solid #39334e;
+  border-radius:12px;
+  padding:12px;
+}
+.back {
+  background:none;
+  border:0;
+  color:var(--muted);
+  padding:12px 0;
+  text-align:left;
+}
+.skip {
+  background:none;
+  border:0;
+  color:var(--muted);
+  padding:12px;
+}
+.progress {
+  height:6px;
+  background:#282438;
+  border-radius:20px;
+  overflow:hidden;
+  margin:18px 0;
+}
+.progress div {
+  height:100%;
+  background:var(--purple);
+  transition:width .3s;
+}
+.option {
+  display:block;
+  background:#211e30;
+  padding:14px;
+  border-radius:12px;
+  margin:8px 0;
+}
+.option input {accent-color:var(--purple)}
+.hidden {display:none!important}
+.nav {
+  display:none;
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  justify-content:space-around;
+  background:#12111df5;
+  border-top:1px solid #302b41;
+  padding:12px 2px calc(12px + env(safe-area-inset-bottom));
+}
+.nav button {
+  background:none;
+  border:0;
+  color:var(--muted);
+  font-size:11px;
+}
+.nav button span {
+  display:block;
+  font-size:20px;
+  margin-bottom:5px;
+}
+.nav button.selected {color:var(--purple)}
+.stat-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.stat {
+  background:#211e30;
+  padding:15px;
+  border-radius:14px;
+}
+.stat strong {
+  display:block;
+  font-size:24px;
+  margin-top:8px;
+}
+.chat {
+  background:#211e30;
+  padding:13px;
+  border-radius:13px;
+  margin:10px 0;
+  line-height:1.5;
+}
+.meter {
+  height:9px;
+  background:#302b41;
+  border-radius:20px;
+  overflow:hidden;
+}
+.meter div {
+  height:100%;
+  background:#50d69a;
+}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<section id="intro" class="screen onboarding active center">
+  <div class="logo">FITAI</div>
+  <p class="subtitle">Your personal AI fitness experience</p>
+  <div class="progress"><div id="introBar"></div></div>
+  <p class="small">Preparing your experience...</p>
+</section>
+
+<!-- AGE -->
+<section id="age" class="screen onboarding center">
+  <div class="small">STEP 1 OF 4</div>
+  <div class="progress"><div style="width:25%"></div></div>
+  <h1>How old are you?</h1>
+  <p class="subtitle">We'll personalize your fitness experience based on your age.</p>
+  <div class="big"><span id="ageValue">16</span></div>
+  <input id="ageSlider" type="range" min="10" max="25" value="16">
+  <button class="primary" onclick="goTo('weight')">Continue →</button>
+</section>
+
+<!-- WEIGHT -->
+<section id="weight" class="screen onboarding center">
+  <button class="back" onclick="goTo('age')">← Back</button>
+  <div class="small">STEP 2 OF 4</div>
+  <div class="progress"><div style="width:50%"></div></div>
+  <h1>Your starting weight</h1>
+  <p class="subtitle">Optional. You can track changes over time.</p>
+
+  <div class="card">
+    <button class="secondary" onclick="toggleUnit()">Switch kg / lbs</button>
+    <div class="big" id="weightValue">60 kg</div>
+    <div id="weightSliderArea">
+      <input id="weightSlider" type="range" min="20" max="180" value="60">
+    </div>
+    <div id="weightManualArea" class="hidden">
+      <input id="weightManual" type="number" placeholder="Enter weight">
+    </div>
+    <button class="secondary" onclick="toggleManual()" id="manualButton">N — Manual entry</button>
+  </div>
+
+  <button class="primary" onclick="continueWeight()">Continue →</button>
+  <button class="skip" onclick="skipWeight()">Skip for now</button>
+</section>
+
+<!-- BIRTHDAY -->
+<section id="birthday" class="screen onboarding center">
+  <button class="back" onclick="goTo('weight')">← Back</button>
+  <div class="small">STEP 3 OF 4</div>
+  <div class="progress"><div style="width:75%"></div></div>
+  <h1>When is your birthday?</h1>
+  <p class="subtitle">This helps us calculate your exact age.</p>
+  <div class="card">
+    <input id="birthdayInput" type="date">
+  </div>
+  <button class="primary" onclick="saveBirthday()">Continue →</button>
+  <button class="skip" onclick="goTo('setup')">Skip for now</button>
+</section>
+
+<!-- OTHER SETTINGS -->
+<section id="setup" class="screen onboarding">
+  <button class="back" onclick="goTo('birthday')">← Back</button>
+  <div class="small">STEP 4 OF 4</div>
+  <div class="progress"><div style="width:100%"></div></div>
+  <h1>Personalize your experience</h1>
+
+  <div style="overflow-y:auto;min-height:0">
+    <div class="card">
+      <h3>Experience level</h3>
+      <label class="option"><input type="radio" name="experience" value="Beginner" checked> Beginner</label>
+      <label class="option"><input type="radio" name="experience" value="Intermediate"> Intermediate</label>
+      <label class="option"><input type="radio" name="experience" value="Advanced"> Advanced</label>
+    </div>
+
+    <div class="card">
+      <h3>Your interests</h3>
+      <label class="option"><input type="checkbox" name="interest" value="Strength"> Strength</label>
+      <label class="option"><input type="checkbox" name="interest" value="Fitness"> General fitness</label>
+      <label class="option"><input type="checkbox" name="interest" value="Flexibility"> Flexibility</label>
+      <label class="option"><input type="checkbox" name="interest" value="Sports"> Sports</label>
+      <label class="option"><input type="checkbox" name="interest" value="Healthy habits"> Healthy habits</label>
+    </div>
+
+    <div class="card">
+      <h3>Available equipment</h3>
+      <label class="option"><input type="radio" name="equipment" value="No equipment" checked> No equipment</label>
+      <label class="option"><input type="radio" name="equipment" value="Dumbbells"> Dumbbells</label>
+      <label class="option"><input type="radio" name="equipment" value="Gym"> Full gym</label>
+      <label class="option"><input type="radio" name="equipment" value="Other"> Other</label>
+    </div>
+  </div>
+
+  <button class="primary" onclick="startPersonalizing()">Finish setup →</button>
+</section>
+
+<!-- PERSONALIZING -->
+<section id="personalizing" class="screen onboarding center">
+  <div class="logo">FITAI</div>
+  <div style="font-size:55px;margin:20px">✧</div>
+  <h1>Personalizing...</h1>
+  <p class="subtitle">Building your personal AI fitness experience.</p>
+  <div class="progress"><div id="personalBar"></div></div>
+  <p id="personalText" class="small">Reading your preferences...</p>
+</section>
+
+<!-- HOME -->
+<section id="home" class="screen">
+  <p class="small">YOUR FITNESS SPACE</p>
+  <h1>Welcome to FITAI ✨</h1>
+  <div class="card">
+    <h2>Your personal fitness dashboard</h2>
+    <p class="subtitle">Ready to work on your goals?</p>
+    <button class="primary" onclick="showTab('coach')">Talk to AI Coach</button>
+  </div>
+  <div class="stat-grid">
+    <div class="stat">Workouts<strong id="workoutCount">0</strong></div>
+    <div class="stat">Meals scanned<strong id="mealCount">0</strong></div>
+  </div>
+  <div class="card">
+    <h3>Quick actions</h3>
+    <button class="secondary" onclick="showTab('scanner')">📷 Scan a meal</button>
+    <button class="secondary" onclick="showTab('training')">🏋️ Training</button>
+    <button class="secondary" onclick="showTab('progress')">📈 Progress</button>
+  </div>
+</section>
+
+<!-- SCANNER -->
+<section id="scanner" class="screen">
+  <h1>Meal Scanner</h1>
+  <p class="subtitle">Take or upload a meal photo.</p>
+  <div class="card">
+    <input type="file" id="mealPhoto" accept="image/*" capture="environment">
+    <button class="primary" onclick="scanMeal()">Analyze meal</button>
+  </div>
+  <div id="mealResult" class="hidden">
+    <div class="card">
+      <h3>💡 Photo tip</h3>
+      <p class="small">Show the inside of burgers and sandwiches so ingredients are easier to identify.</p>
+    </div>
+    <div class="card">
+      <h2>Healthy balance</h2>
+      <div style="font-size:45px;color:#50d69a">—</div>
+      <div class="meter"><div style="width:0%"></div></div>
+      <p class="small">Real nutrition analysis requires an AI connection. No score is invented from the photo.</p>
+    </div>
+    <div class="card">
+      <h3>Tell AI about your meal</h3>
+      <input id="mealDetails" placeholder="What ingredients are in it?">
+      <button class="primary" onclick="mealDetails()">Send details</button>
+      <div id="mealChat"></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRAINING -->
+<section id="training" class="screen">
+  <h1>Training</h1>
+  <p class="subtitle">Choose a muscle group.</p>
+  <div class="card">
+    <div id="muscles">
+      <button class="secondary" onclick="exercise('Abs')">Abs</button>
+      <button class="secondary" onclick="exercise('Biceps')">Biceps</button>
+      <button class="secondary" onclick="exercise('Triceps')">Triceps</button>
+      <button class="secondary" onclick="exercise('Chest')">Chest</button>
+      <button class="secondary" onclick="exercise('Shoulders')">Shoulders</button>
+      <button class="secondary" onclick="exercise('Back')">Back</button>
+      <button class="secondary" onclick="exercise('Legs')">Legs</button>
+      <button class="secondary" onclick="exercise('Forearms')">Forearms</button>
+    </div>
+  </div>
+  <div class="card" id="exerciseResult">
+    Select a muscle group to see exercises.
+  </div>
+  <button class="primary" onclick="completeWorkout()">Complete demo workout</button>
+</section>
+
+<!-- PROGRESS -->
+<section id="progress" class="screen">
+  <h1>Progress</h1>
+  <div class="stat-grid">
+    <div class="stat">Workouts<strong id="progressWorkouts">0</strong></div>
+    <div class="stat">Meals<strong id="progressMeals">0</strong></div>
+  </div>
+  <div class="card">
+    <h3>Weight history</h3>
+    <p class="small">Optional tracking. Weight changes are not automatically good or bad.</p>
+    <input id="progressWeight" type="number" placeholder="Enter weight">
+    <select id="progressUnit">
+      <option>kg</option>
+      <option>lbs</option>
+    </select>
+    <button class="primary" onclick="saveProgress()">Save measurement</button>
+    <div id="weightHistory"></div>
+  </div>
+</section>
+
+<!-- AI COACH -->
+<section id="coach" class="screen">
+  <h1>AI Coach</h1>
+  <p class="subtitle">Your fitness assistant.</p>
+  <div class="card">
+    <div class="chat">FITAI: Hello! Ask me about exercises, recovery or balanced nutrition.</div>
+    <div id="coachMessages"></div>
+    <input id="coachInput" placeholder="Ask your coach...">
+    <button class="primary" onclick="sendCoach()">Send</button>
+    <p class="small">Demo responses. A real AI API is needed for live AI conversations.</p>
+  </div>
+</section>
+
+<!-- PROFILE -->
+<section id="profile" class="screen">
+  <h1>Profile</h1>
+  <div class="card">
+    <p id="profileAge"></p>
+    <p id="profileBirthday"></p>
+    <p id="profileWeight"></p>
+    <p id="profileExperience"></p>
+    <p id="profileEquipment"></p>
+    <p id="profileInterests"></p>
+  </div>
+  <button class="secondary" onclick="resetApp()">Reset demo</button>
+</section>
+
+<nav class="nav" id="nav">
+  <button id="nav-home" onclick="showTab('home')"><span>⌂</span>Home</button>
+  <button id="nav-scanner" onclick="showTab('scanner')"><span>◉</span>Scanner</button>
+  <button id="nav-training" onclick="showTab('training')"><span>▣</span>Training</button>
+  <button id="nav-progress" onclick="showTab('progress')"><span>↗</span>Progress</button>
+  <button id="nav-coach" onclick="showTab('coach')"><span>✧</span>Coach</button>
+  <button id="nav-profile" onclick="showTab('profile')"><span>☻</span>Profile</button>
+</nav>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let profile = {
+  age:16, weight:null, unit:"kg", birthday:"",
+  experience:"Beginner", equipment:"No equipment", interests:[]
+};
+
+let workouts=0, meals=0, manual=false;
+let history=[];
+
+function goTo(id) {
+  document.querySelectorAll(".screen").forEach(s=>{
+    s.classList.remove("active");
+  });
+  $(id).classList.add("active");
+
+  $("nav").style.display="none";
+  document.body.style.overflow="hidden";
+  window.scrollTo(0,0);
+}
+
+function showTab(id) {
+  document.querySelectorAll(".screen").forEach(s=>{
+    s.classList.remove("active");
+  });
+  $(id).classList.add("active");
+  $("nav").style.display="flex";
+  document.body.style.overflow="hidden";
+  window.scrollTo(0,0);
+
+  document.querySelectorAll(".nav button").forEach(b=>{
+    b.classList.remove("selected");
+  });
+  $("nav-"+id).classList.add("selected");
+  updateStats();
+}
+
+$("ageSlider").oninput=e=>{
+  profile.age=Number(e.target.value);
+  $("ageValue").textContent=profile.age;
+};
+
+function toggleUnit() {
+  let slider=$("weightSlider");
+  if(profile.unit==="kg") {
+    profile.unit="lbs";
+    slider.min=44; slider.max=397;
+    slider.value=Math.round(Number(slider.value)*2.20462);
+  } else {
+    profile.unit="kg";
+    slider.min=20; slider.max=180;
+    slider.value=Math.round(Number(slider.value)/2.20462);
+  }
+  updateWeight();
+}
+
+function updateWeight() {
+  $("weightValue").textContent=$("weightSlider").value+" "+profile.unit;
+}
+$("weightSlider").oninput=updateWeight;
+
+function toggleManual() {
+  manual=!manual;
+  $("weightSliderArea").classList.toggle("hidden",manual);
+  $("weightManualArea").classList.toggle("hidden",!manual);
+  $("manualButton").textContent=manual?"Use slider":"N — Manual entry";
+}
+
+function saveWeight() {
+  let value=manual?Number($("weightManual").value):Number($("weightSlider").value);
+  if(value>0 && value<500) profile.weight=value;
+}
+
+function continueWeight() {
+  saveWeight();
+  goTo("birthday");
+}
+function skipWeight() {
+  profile.weight=null;
+  goTo("birthday");
+}
+
+function saveBirthday() {
+  let value=$("birthdayInput").value;
+  if(value && new Date(value)>new Date()) {
+    alert("Please select a birthday in the past.");
+    return;
+  }
+  profile.birthday=value;
+  goTo("setup");
+}
+
+function startPersonalizing() {
+  saveWeight();
+  profile.experience=document.querySelector('[name="experience"]:checked').value;
+  profile.equipment=document.querySelector('[name="equipment"]:checked').value;
+  profile.interests=[...document.querySelectorAll('[name="interest"]:checked')].map(x=>x.value);
+
+  goTo("personalizing");
+
+  let tasks=[
+    "Reading your preferences...",
+    "Setting up your fitness profile...",
+    "Preparing exercise recommendations...",
+    "Preparing your AI coach..."
+  ];
+  let i=0;
+  let timer=setInterval(()=>{
+    i++;
+    $("personalBar").style.width=(i*25)+"%";
+    $("personalText").textContent=tasks[Math.min(i,3)];
+
+    if(i===4) {
+      clearInterval(timer);
+      setTimeout(()=>{
+        updateProfile();
+        showTab("home");
+      },300);
+    }
+  },700);
+}
+
+function updateProfile() {
+  $("profileAge").textContent="Age: "+profile.age;
+  $("profileBirthday").textContent="Birthday: "+(profile.birthday||"Not provided");
+  $("profileWeight").textContent="Weight: "+(profile.weight?profile.weight+" "+profile.unit:"Not provided");
+  $("profileExperience").textContent="Experience: "+profile.experience;
+  $("profileEquipment").textContent="Equipment: "+profile.equipment;
+  $("profileInterests").textContent="Interests: "+(profile.interests.join(", ")||"Not selected");
+}
+
+function scanMeal() {
+  meals++;
+  $("mealResult").classList.remove("hidden");
+  updateStats();
+}
+
+function safe(text) {
+  return text.replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function mealDetails() {
+  let value=$("mealDetails").value.trim();
+  if(!value)return;
+  $("mealChat").innerHTML=
+    '<div class="chat"><b>You:</b> '+safe(value)+'</div>'+
+    '<div class="chat"><b>FITAI:</b> Ingredient details saved for this demo. A connected AI can use these details to improve its analysis.</div>';
+}
+
+function exercise(group) {
+  let list={
+    Abs:"Dead bug, plank, bird dog",
+    Biceps:"Biceps curl, hammer curl",
+    Triceps:"Wall push-up, triceps extension",
+    Chest:"Wall push-up, incline push-up",
+    Shoulders:"Arm circles, light shoulder press",
+    Back:"Bird dog, resistance-band row",
+    Legs:"Bodyweight squat, glute bridge",
+    Forearms:"Wrist curls, gentle grip exercises"
+  };
+  $("exerciseResult").innerHTML="<h3>"+group+"</h3>"+list[group]+
+    "<p class='small'>Use controlled movements and stop if something hurts.</p>";
+}
+
+function completeWorkout() {
+  workouts++;
+  updateStats();
+  alert("Demo workout recorded!");
+}
+
+function updateStats() {
+  $("workoutCount").textContent=workouts;
+  $("mealCount").textContent=meals;
+  $("progressWorkouts").textContent=workouts;
+  $("progressMeals").textContent=meals;
+}
+
+function saveProgress() {
+  let value=Number($("progressWeight").value);
+  let unit=$("progressUnit").value;
+  if(!(value>0 && value<500)) {
+    alert("Enter a valid weight.");
+    return;
+  }
+  history.push({value,unit,date:new Date().toLocaleDateString()});
+  $("weightHistory").innerHTML=history.map(x=>
+    "<p>"+safe(x.date)+" — "+x.value+" "+x.unit+"</p>"
+  ).join("");
+  $("progressWeight").value="";
+}
+
+function sendCoach() {
+  let input=$("coachInput");
+  let msg=input.value.trim();
+  if(!msg)return;
+
+  let answer="I can help with exercise explanations, healthy habits and workout ideas. This is a demo response, not a live AI answer.";
+
+  if(/pain|hurt|injury/i.test(msg))
+    answer="Stop the movement if it hurts. Tell a trusted adult and seek qualified medical advice if pain continues.";
+  else if(/food|meal|eat|nutrition/i.test(msg))
+    answer="Try to eat a variety of foods from different food groups. Your body needs enough nourishment for daily activity and growth.";
+  else if(/weight|gain|lose/i.test(msg))
+    answer="Weight can change because of growth, hydration and many other factors. A number alone cannot tell us whether a change is healthy.";
+  else if(/workout|exercise|training/i.test(msg))
+    answer="Start at a comfortable level, learn good technique and give your body time to recover.";
+
+  $("coachMessages").innerHTML+=
+    '<div class="chat"><b>You:</b> '+safe(msg)+'</div>'+
+    '<div class="chat"><b>FITAI:</b> '+safe(answer)+'</div>';
+  input.value="";
+}
+
+function resetApp() {
+  if(confirm("Reset the demo?")) location.reload();
+}
+
+setInterval(()=>{
+  if(!$("intro").classList.contains("active"))return;
+  let bar=$("introBar");
+  let width=Number(bar.style.width.replace("%",""))||0;
+  width+=10;
+  bar.style.width=Math.min(width,100)+"%";
+  if(width>=100)goTo("age");
+},120);
+</script>
+</body>
+  </html>
+  
